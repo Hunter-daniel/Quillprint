@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17233a">
+<meta name="description" content="Photograph one handwritten sentence and get a whole alphabet in that handwriting.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'">
+<title>Quillprint: your handwriting, A to Z</title>
+<link rel="icon" href="css/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<main>
+  <section class="screen" id="home">
+    <header class="hero">
+      <p class="brand">Quillprint</p>
+      <h1>One sentence.<br><em>Your whole alphabet.</em></h1>
+      <p>Photograph a line of handwriting. Quillprint learns the style and draws every letter, including the ones that weren’t written.</p>
+    </header>
+    <div class="actions">
+      <button class="primary" id="open-camera">Open camera</button>
+      <label class="button">Choose a photo<input id="file-gallery" type="file" accept="image/*"></label>
+    </div>
+    <ul class="tips">
+      <li>Use dark pen on pale paper.</li>
+      <li>Write one sentence on one or two lines. More different letters give a closer match.</li>
+      <li>Hold the phone straight above it, in even light.</li>
+    </ul>
+    <p class="private">Photos are processed on your phone and never uploaded.</p>
+  </section>
+
+  <section class="screen dark" id="camera" hidden>
+    <div class="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="guide" id="guide"><span>Fit your sentence in here</span></div>
+      <p class="camera-wait" id="camera-wait" role="status">Allow camera access when your phone asks.</p>
+      <div class="camera-error" id="camera-error" role="alert" hidden>
+        <h2 id="camera-error-title"></h2>
+        <p id="camera-error-help"></p>
+        <button class="primary" id="camera-retry">Try again</button>
+        <label class="button">Use the phone’s camera app<input id="file-camera" type="file" accept="image/*" capture="environment"></label>
+        <label class="button">Choose a photo<input id="file-fallback" type="file" accept="image/*"></label>
+      </div>
+    </div>
+    <div class="bar">
+      <button class="quiet" data-back>Cancel</button>
+      <button class="shutter" id="shutter" aria-label="Take photo" disabled></button>
+      <button class="quiet" id="torch" aria-pressed="false" hidden>Light</button>
+    </div>
+  </section>
+
+  <section class="screen dark" id="crop" hidden>
+    <p class="top">Drag the box tightly around the sentence.</p>
+    <canvas id="crop-canvas" aria-label="Crop area"></canvas>
+    <div class="bar">
+      <button class="quiet" data-back>Back</button>
+      <button class="primary" id="crop-done">Read it</button>
+      <button class="quiet" id="crop-rotate">Rotate</button>
+    </div>
+  </section>
+
+  <section class="screen page" id="check" hidden>
+    <button class="link" data-back>&larr; Back</button>
+    <h1>Is this what it says?</h1>
+    <p>Fix any mistakes so each letter is learned correctly. Match capitals and punctuation exactly. Clear a box to skip that line.</p>
+    <div id="check-lines"></div>
+    <button class="primary wide" id="check-done">Create my alphabet</button>
+  </section>
+
+  <section class="screen page" id="result" hidden>
+    <div class="result-head">
+      <h1>Your hand</h1>
+      <button class="link" id="restart">New photo</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-alphabet" aria-controls="panel-alphabet" aria-selected="true">Alphabet</button>
+      <button role="tab" id="tab-write" aria-controls="panel-write" aria-selected="false">Write</button>
+    </div>
+    <div class="chips" id="pens" role="group" aria-label="Pen"></div>
+
+    <div id="panel-alphabet" role="tabpanel" aria-labelledby="tab-alphabet">
+      <p class="legend">
+        <span class="key mine">You wrote it</span><span class="key made">Predicted</span>
+        <span id="summary"></span>
+      </p>
+      <p class="hint">Tap any letter to compare it or fix a bad cut-out.</p>
+      <h2>Lowercase</h2><div class="grid" id="grid-lower"></div>
+      <h2>Capitals</h2><div class="grid" id="grid-upper"></div>
+      <h2>Numbers and marks</h2><div class="grid" id="grid-other"></div>
+      <div class="actions spaced">
+        <button class="primary" id="save-alphabet">Save alphabet image</button>
+        <button id="save-font">Download as a font</button>
+      </div>
+    </div>
+
+    <div id="panel-write" role="tabpanel" aria-labelledby="tab-write" hidden>
+      <label class="field">Type anything
+        <textarea id="text" rows="3" maxlength="1200" autocapitalize="sentences">The quick brown fox jumps over the lazy dog.</textarea>
+      </label>
+      <div class="paper"><canvas id="page" role="img" aria-label="Your text in your handwriting"></canvas></div>
+      <div class="controls">
+        <label>Size<input id="size" type="range" min="16" max="90" value="38"></label>
+        <label>Slant<input id="slant" type="range" min="-30" max="40" value="0"></label>
+        <label>Natural wobble<input id="wobble" type="range" min="0" max="100" value="40"></label>
+      </div>
+      <div class="swatches" id="inks" role="group" aria-label="Ink color"></div>
+      <label class="field">Paper
+        <select id="paper">
+          <option value="cream">Cream</option>
+          <option value="white">White</option>
+          <option value="lined">Lined</option>
+          <option value="night">Midnight</option>
+          <option value="none">Transparent</option>
+        </select>
+      </label>
+      <button class="primary wide" id="save-page">Save or share</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="letter">
+  <h2 id="letter-title"></h2>
+  <div class="versions" id="versions"></div>
+  <p class="hint">Untick a cut-out that looks wrong. The prediction is redone without it.</p>
+  <button class="primary wide" id="letter-done">Done</button>
+</dialog>
+
+<div class="busy" id="busy" role="status" hidden>
+  <div class="nib" aria-hidden="true"></div>
+  <p id="busy-text"></p>
+  <progress id="busy-bar" max="1"></progress>
+</div>
+<p class="toast" id="toast" role="alert" hidden></p>
+<noscript>Quillprint needs JavaScript turned on.</noscript>
+</body>
+</html>
